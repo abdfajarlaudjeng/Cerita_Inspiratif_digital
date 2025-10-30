@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Website Cerita Inspiratif Digital – SMPN 10 BANAWA SELATAN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6 text-center">
+      <h1 class="text-3xl font-bold text-blue-700">Website Cerita Inspiratif Digital</h1>
+      <h2 class="text-lg font-semibold text-gray-600">SMPN 10 BANAWA SELATAN</h2>
+      <p class="text-sm text-gray-500">Unggah file Excel atau gunakan Admin untuk menambah cerita inspiratif siswa.</p>
+    </header>
+
+    <section id="login-section" class="bg-white rounded-lg shadow p-4 mb-6">
+      <h3 class="font-bold mb-2 text-lg">Login Guru</h3>
+      <div class="flex flex-col md:flex-row gap-3">
+        <input id="username" placeholder="Username" class="p-2 border rounded" />
+        <input id="password" type="password" placeholder="Password" class="p-2 border rounded" />
+        <button id="login-btn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Login</button>
+      </div>
+      <p id="login-msg" class="text-sm text-red-500 mt-2 hidden"></p>
+    </section>
+
+    <section id="admin-panel" class="hidden bg-white rounded-lg shadow p-4 mb-6">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-lg">Panel Admin – Tambah / Ubah Cerita</h3>
+        <button id="logout-btn" class="px-3 py-1 bg-red-600 text-white rounded">Logout</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+        <input id="story-title" placeholder="Judul" class="p-2 border rounded" />
+        <input id="story-author" placeholder="Penulis" class="p-2 border rounded" />
+        <input id="story-date" type="date" class="p-2 border rounded" />
+        <input id="story-category" placeholder="Kategori" class="p-2 border rounded" />
+        <input id="story-image" placeholder="URL Gambar" class="p-2 border rounded" />
+        <input id="gas-url" placeholder="URL Google Apps Script (Web App)" class="p-2 border rounded col-span-1 md:col-span-2" />
+      </div>
+      <textarea id="story-summary" rows="2" placeholder="Ringkasan" class="p-2 border rounded w-full mb-2"></textarea>
+      <textarea id="story-content" rows="4" placeholder="Isi lengkap cerita" class="p-2 border rounded w-full mb-3"></textarea>
+      <div class="flex flex-wrap gap-2">
+        <button id="add-story" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">Tambah Cerita</button>
+        <button id="save-server" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Simpan ke Server (GAS)</button>
+        <button id="export-pdf" class="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700">Cetak PDF Rapor</button>
+      </div>
+    </section>
+
+    <section id="stories-area">
+      <div id="stats" class="text-sm text-gray-600 mb-3">Belum ada data.</div>
+      <div id="stories" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="no-results" class="hidden text-center text-gray-500 py-6">Tidak ada cerita yang cocok.</div>
+    </section>
+
+    <footer class="mt-8 text-xs text-center text-gray-500">
+      © 2025 SMPN 10 BANAWA SELATAN — Website Cerita Inspiratif Digital.
+    </footer>
+  </div>
+
+<script>
+let DATA = [];
+let loggedIn = false;
+
+const $stories = document.getElementById('stories');
+const $stats = document.getElementById('stats');
+const $noResults = document.getElementById('no-results');
+
+function render(){
+  $stories.innerHTML = '';
+  $stats.textContent = `Menampilkan ${DATA.length} cerita.`;
+  if(DATA.length===0){
+    $noResults.classList.remove('hidden');
+    return;
+  }
+  $noResults.classList.add('hidden');
+  DATA.forEach(item=>{
+    const card=document.createElement('article');
+    card.className='bg-white rounded-lg shadow p-4';
+    card.innerHTML=`<h2 class='text-lg font-semibold text-blue-700'>${item.title}</h2>
+      <p class='text-sm text-gray-500 mb-2'>${item.author} • ${item.date} • ${item.category}</p>
+      <p class='text-sm'>${item.summary}</p>
+      <button class='mt-2 text-sm text-blue-600 underline' onclick='viewStory(${JSON.stringify(item)})'>Baca</button>`;
+    $stories.appendChild(card);
+  });
+}
+
+function viewStory(item){
+  alert(`${item.title}\n\n${item.content}`);
+}
+
+// Login demo
+const $loginBtn=document.getElementById('login-btn');
+const $loginMsg=document.getElementById('login-msg');
+const $admin=document.getElementById('admin-panel');
+$loginBtn.addEventListener('click',()=>{
+  const user=document.getElementById('username').value.trim();
+  const pass=document.getElementById('password').value.trim();
+  if(user==='guru'&&pass==='guru123'){
+    loggedIn=true;
+    document.getElementById('login-section').classList.add('hidden');
+    $admin.classList.remove('hidden');
+  }else{
+    $loginMsg.textContent='Username atau password salah';
+    $loginMsg.classList.remove('hidden');
+  }
+});
+
+document.getElementById('logout-btn').addEventListener('click',()=>{
+  loggedIn=false;
+  document.getElementById('login-section').classList.remove('hidden');
+  $admin.classList.add('hidden');
+});
+
+// Tambah cerita manual
+const $add=document.getElementById('add-story');
+$add.addEventListener('click',()=>{
+  const item={
+    id:DATA.length+1,
+    title:document.getElementById('story-title').value,
+    author:document.getElementById('story-author').value,
+    date:document.getElementById('story-date').value,
+    category:document.getElementById('story-category').value,
+    summary:document.getElementById('story-summary').value,
+    content:document.getElementById('story-content').value,
+    image_url:document.getElementById('story-image').value
+  };
+  DATA.push(item);
+  render();
+  alert('Cerita ditambahkan!');
+});
+
+// Simpan ke Google Apps Script
+const $saveServer=document.getElementById('save-server');
+$saveServer.addEventListener('click',async()=>{
+  const url=document.getElementById('gas-url').value.trim();
+  if(!url){alert('https://script.google.com/macros/s/AKfycbwRJjpY5v1os_UG0KZAguXWeN7G3HcFOr20nwFWRBYVOZzmVZjJrT1ZPyVKJrJyjA3P/exec');return;}
+  try{
+    const res=await fetch(url,{method:'POST',body:JSON.stringify(DATA)});
+    const js=await res.json();
+    alert(js.message||'Data tersimpan.');
+  }catch(err){
+    alert('Gagal menyimpan: '+err.message);
+  }
+});
+
+// Ekspor PDF Rapor
+const $pdf=document.getElementById('export-pdf');
+$pdf.addEventListener('click',()=>{
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  doc.setFontSize(14);
+  doc.text('Laporan Cerita Inspiratif Digital',10,10);
+  doc.setFontSize(11);
+  doc.text('SMPN 10 BANAWA SELATAN',10,18);
+  let y=28;
+  DATA.forEach((d,i)=>{
+    doc.text(`${i+1}. ${d.title} - ${d.author}`,10,y);
+    y+=6;
+    if(y>270){doc.addPage();y=20;}
+  });
+  doc.save('Rapor_Cerita_Inspiratif_SMPN10BANAWASELATAN.pdf');
+});
+
+// contoh data awal
+DATA=[
+ {id:1,title:'Berani Bermimpi',author:'Siti A.',date:'2024-08-15',category:'Motivasi',summary:'Siti kecil bermimpi besar...',content:'Isi lengkap cerita ...',image_url:''},
+ {id:2,title:'Dari Kegagalan Jadi Pelajaran',author:'Andi B.',date:'2024-11-02',category:'Pembelajaran',summary:'Andi belajar dari kegagalan...',content:'Isi lengkap cerita ...',image_url:''}
+];
+render();
+</script>
+</body>
+</html>
